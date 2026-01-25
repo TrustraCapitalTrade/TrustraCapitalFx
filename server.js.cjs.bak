@@ -1,0 +1,150 @@
+// server.js - TrustraCapitalTrade Backend (production-ready, ESM)
+
+import express from 'express';
+import mongoose from 'mongoose';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import bcrypt from 'bcryptjs';
+import jwt from 'jsonwebtoken';
+import cors from 'cors';
+import dotenv from 'dotenv';
+
+// ESM __dirname fix
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+dotenv.config();
+
+const app = express();
+
+// Middleware
+app.use(cors({ origin: true }));
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+
+// Validate env vars
+if (!process.env.MONGO_URI) {
+  console.error('MONGO_URI missing in .env');
+  process.exit(1);
+}
+if (!process.env.JWT_SECRET) {
+  console.error('JWT_SECRET missing in .env');
+  process.exit(1);
+}
+
+// MongoDB connection
+mongoose.connect(process.env.MONGO_URI)
+  .then(() => console.log('MongoDB connected'))
+  .catch(err => {
+    console.error('MongoDB failed:', err.message);
+    process.exit(1);
+  });
+
+// User model
+const userSchema = new mongoose.Schema({
+  email: { type: String, required: true, unique: true, lowercase: true },
+  password: { type: String, required: true, select: false },
+  balance: { type: Number, default: 0 },
+  plan: { type: String, default: 'Rio' }
+});
+
+const User = mongoose.model('User', userSchema);
+
+// ────────────────────────────────────────────────
+// AUTH ENDPOINTS
+// ────────────────────────────────────────────────
+
+// Register
+app.post('/api/auth/register', async (req, res) => {
+  const { email, password } = req.body;
+
+  if (!email || !password) {
+    return res.status(400).json({ success: false, message: 'Email and password required' });
+  }
+
+  if (password.length < 8) {
+    return res.status(400).json({ success: false, message: 'Password must be at least 8 characters' });
+  }
+
+  try {
+    if (await User.findOne({ email })) {
+      return res.status(409).json({ success: false, message: 'Email already in use' });
+    }
+
+    const hashed = await bcrypt.hash(password, 12);
+    const user = await User.create({ email, password: hashed });
+
+    const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET, { expiresIn: '7d' });
+
+    res.status(201).json({
+      success: true,
+      token,
+      user: { email: user.email, balance: user.balance, plan: user.plan }
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, message: 'Server error' });
+  }
+});
+
+// Login
+app.post('/api/auth/login', async (req, res) => {
+  const { email, password } = req.body;
+
+  if (!email || !password) {
+    return res.status(400).json({ success: false, message: 'Email and password required' });
+  }
+
+  try {
+    const user = await User.findOne({ email }).select('+password');
+    if (!user || !(await bcrypt.compare(password, user.password))) {
+      return res.status(401).json({ success: false, message: 'Invalid credentials' });
+    }
+
+    const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET, { expiresIn: '7d' });
+
+    res.json({
+      success: true,
+      token,
+      user: { email: user.email, balance: user.balance, plan: user.plan }
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, message: 'Server error' });
+  }
+});
+
+// Protected user info
+app.get('/api/me', async (req, res) => {
+  const token = req.headers.authorization?.split(' ')[1];
+  if (!token) return res.status(401).json({ success: false, message: 'No token' });
+
+  try {
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const user = await User.findById(decoded.id);
+    if (!user) return res.status(404).json({ success: false, message: 'User not found' });
+
+    res.json({ success: true, user: { email: user.email, balance: user.balance, plan: user.plan } });
+  } catch {
+    res.status(401).json({ success: false, message: 'Invalid token' });
+  }
+});
+
+// ────────────────────────────────────────────────
+// SERVE REACT FRONTEND (must be LAST)
+// ────────────────────────────────────────────────
+
+const distPath = path.join(__dirname, '..', 'frontend', 'dist');
+app.use(express.static(distPath));
+
+app.get('*', (req, res) => {
+  res.sendFile(path.join(distPath, 'index.html'), err => {
+    if (err) {
+      res.status(500).send('Frontend build not found. Run "npm run build" in frontend/');
+    }
+  });
+});
+
+// Start server
+const PORT = process.env.PORT || 5000;
+app.listen(PORT, '0.0.0.0', () => {
+  console.log(`TrustraCapitalTrade running on port ${PORT}`);
+});
