@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
 
@@ -90,3 +91,18 @@ UserSchema.methods.matchPassword = async function (enteredPassword) {
 };
 
 module.exports = mongoose.model('User', UserSchema);
+=======
+// models/User.js
+import mongoose from 'mongoose';
+
+const userSchema = new mongoose.Schema({
+  email: { type: String, required: true, unique: true, lowercase: true },
+  password: { type: String, required: true, select: false },
+  balance: { type: Number, default: 0 },
+  invested: { type: Number, default: 0 }, // <-- required for admin route
+  plan: { type: String, default: 'Rio' },
+  isAdmin: { type: Boolean, default: false } // <-- needed for verifyAdmin
+}, { timestamps: true });
+
+export default mongoose.model('User', userSchema);
+>>>>>>> 5be563b (Initial frontend commit: React/Vite app with auth, dashboard, and Render backend integration)

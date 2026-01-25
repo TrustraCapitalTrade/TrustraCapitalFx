@@ -1,28 +1,23 @@
-{
-  "name": "trustracapitalfx-backend",
-  "version": "1.0.0",
-  "type": "module",
-  "main": "server.js",
-  "scripts": {
-    "start": "node server.js",
-    "dev": "nodemon server.js"
-  },
-  "engines": {
-    "node": ">=20.0.0"
-  },
-  "dependencies": {
-    "bcryptjs": "^2.4.3",
-    "cors": "^2.8.6",
-    "dotenv": "^16.6.1",
-    "express": "^4.22.1",
-    "express-rate-limit": "^7.0.0",
-    "helmet": "^7.0.0",
-    "jsonwebtoken": "^9.0.3",
-    "mongoose": "^7.8.8",
-    "mongoose-paginate-v2": "^1.9.1",
-    "mongoose-unique-validator": "^4.0.1"
-  },
-  "devDependencies": {
-    "nodemon": "^3.0.2"
-  }
-}
+cd ~/.../backend-only/frontend
+
+# Initialize git if not already done
+git init
+
+# Ensure .gitignore exists and ignores junk
+# (create .gitignore if missing with contents like:)
+# node_modules
+# dist
+# .env
+# .env.local
+
+git add .
+
+git commit -m "Initial frontend commit – React/Vite app with auth, axios setup, login/register/dashboard"
+
+# Add the new remote (replace with exact name if you chose different)
+git remote add origin https://github.com/TrustraCapitalTrade/TrustraCapitalFx-Frontend.git
+
+git branch -M main
+
+# Push – use PAT or SSH if password auth fails again
+git push -u origin main

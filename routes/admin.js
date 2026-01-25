@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 // POST /api/admin/promote-to-admin/:userId
 router.post('/promote-to-admin/:userId', authAdmin, async (req, res) => {
   const { userId } = req.params;
@@ -54,3 +55,29 @@ router.post('/promote-to-admin/:userId', authAdmin, async (req, res) => {
     });
   }
 });
+=======
+// routes/admin.js
+import express from 'express';
+import User from '../models/User.js';
+import { verifyAdmin } from '../middleware/auth.js';
+const router = express.Router();
+
+// Adjust invested balance
+router.put('/user/:id/investment', verifyAdmin, async (req, res) => {
+  const { amount, action } = req.body;
+  try {
+    const user = await User.findById(req.params.id);
+    if (!user) return res.status(404).json({ success: false, message: 'User not found' });
+
+    if (action === 'add') user.invested += amount;
+    else if (action === 'subtract') user.invested -= amount;
+
+    await user.save();
+    res.json({ success: true, user });
+  } catch {
+    res.status(500).json({ success: false, message: 'Server error' });
+  }
+});
+
+export default router;
+>>>>>>> 5be563b (Initial frontend commit: React/Vite app with auth, dashboard, and Render backend integration)

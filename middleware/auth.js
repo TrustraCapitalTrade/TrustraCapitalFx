@@ -2,6 +2,7 @@
 import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
 
+<<<<<<< HEAD
 /**
  * Authenticate JWT token and attach user to request
  * - Verifies token signature & expiry
@@ -63,3 +64,19 @@ export const requireAdmin = (req, res, next) => {
   }
   next();
 };
+=======
+export const verifyAdmin = async (req, res, next) => {
+  try {
+    const token = req.headers.authorization?.split(' ')[1];
+    if (!token) return res.status(401).json({ success: false, message: 'No token provided' });
+
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const user = await User.findById(decoded.id);
+    if (!user || !user.isAdmin) return res.status(403).json({ success: false, message: 'Admin access required' });
+
+    next();
+  } catch {
+    res.status(401).json({ success: false, message: 'Invalid token' });
+  }
+};
+>>>>>>> 5be563b (Initial frontend commit: React/Vite app with auth, dashboard, and Render backend integration)
